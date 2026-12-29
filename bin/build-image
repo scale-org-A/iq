@@ -1,0 +1,2 @@
+./mvnw install -DskipTests -Dquarkus.container-image.build=true -Dquarkus.container-image.builder=docker -Dquarkus.container-image.group=dev
+

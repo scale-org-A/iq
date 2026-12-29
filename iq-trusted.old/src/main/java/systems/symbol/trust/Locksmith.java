@@ -1,0 +1,190 @@
+package systems.symbol.trust;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.crypto.BadPaddingException;
+import javax.crypto.Cipher;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.NoSuchPaddingException;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.*;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.InvalidKeySpecException;
+import java.security.spec.PKCS8EncodedKeySpec;
+
+/**
+ * A static helper with lots of useful tools
+ */
+public class Locksmith {
+private static final Logger log = LoggerFactory.getLogger(Locksmith.class);
+static String hexStr = "0123456789ABCDEF";
+static SecureRandom secureSeed = new SecureRandom();
+
+/*
+ * Encrypt a message using a certificate file cacert.pem (contains public key).
+ * Decrypt the encrypted message using a private key file (cakey.p8c).
+ */
+// Obtain a RSA Cipher Object
+public static Cipher cipher() throws NoSuchPaddingException, NoSuchAlgorithmException, NoSuchProviderException {
+return Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding", "BC");
+}
+
+public static X509Certificate toCertificate(InputStream certStream) throws CertificateException {
+// Loading certificate file
+CertificateFactory cf = CertificateFactory.getInstance("X.509");
+X509Certificate cert = (X509Certificate) cf.generateCertificate(certStream);
+return cert;
+}
+
+public static RSAPublicKey loadPublicKeyFromCertificate(InputStream certStream) throws CertificateException {
+X509Certificate cert = Locksmith.toCertificate(certStream);
+
+// Read the public key from certificate file
+RSAPublicKey certPublicKey = (RSAPublicKey) cert.getPublicKey();
+return certPublicKey;
+// byte[] tempPub = certPublicKey.getEncoded();
+// String sPub = new String(tempPub);
+// System.out.println("Public key from certificate file:\n" + hex(sPub) + "\n");
+// System.out.println("Public Key Algorithm = " +
+// cert.getPublicKey().getAlgorithm() + "\n" );
+// return certPublicKey;
+}
+
+public static byte[] encrypt(InputStream certStream, InputStream keyStream, String message)
+throws NoSuchPaddingException, NoSuchAlgorithmException, NoSuchProviderException, CertificateException,
+IOException, InvalidKeySpecException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
+// Initialize the cipher for encryption
+Cipher cipher = Locksmith.cipher();
+RSAPublicKey publicKey = Locksmith.loadPublicKeyFromCertificate(certStream);
+cipher.init(Cipher.ENCRYPT_MODE, publicKey, Locksmith.secureSeed);
+return encrypt(cipher, keyStream, message);
+}
+
+public static byte[] encrypt(Cipher cipher, InputStream keyStream, String message)
+throws NoSuchPaddingException, NoSuchAlgorithmException, NoSuchProviderException, CertificateException,
+IOException, InvalidKeySpecException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
+PrivateKey priv = Locksmith.loadPrivateKey(keyStream);
+log.debug("locksmith.loaded: {} {}", priv.getAlgorithm(), priv.getFormat());
+// Set plain message
+byte[] messageBytes = message.getBytes();
+log.debug("locksmith.encrypt.plain: {} bytes", messageBytes.length);
+
+// Encrypt the message
+byte[] ciphertextBytes = cipher.doFinal(messageBytes);
+log.debug("locksmith.encrypt.done: {} bytes", ciphertextBytes.length);
+return ciphertextBytes;
+}
+
+public static PrivateKey loadPrivateKey(InputStream keyStream)
+throws IOException, NoSuchAlgorithmException, InvalidKeySpecException {
+// Loading private key file
+byte[] encKey = new byte[keyStream.available()];
+keyStream.read(encKey);
+
+// Read the private key from file
+log.debug("locksmith.privkey: {} bytes", encKey.length);
+PKCS8EncodedKeySpec privKeySpec = new PKCS8EncodedKeySpec(encKey);
+KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+log.debug("locksmith.keyfactory: alg={} provider={}", keyFactory.getAlgorithm(), keyFactory.getProvider());
+PrivateKey priv = (RSAPrivateKey) keyFactory.generatePrivate(privKeySpec);
+return priv;
+
+}
+
+public static byte[] decrypt(InputStream keyStream, byte[] ciphertextBytes)
+throws NoSuchPaddingException, NoSuchAlgorithmException, NoSuchProviderException, CertificateException,
+IOException, InvalidKeySpecException, InvalidKeyException, IllegalBlockSizeException, BadPaddingException {
+Cipher cipher = Locksmith.cipher();
+PrivateKey privateKey = Locksmith.loadPrivateKey(keyStream);
+// Initialize the cipher for decryption
+cipher.init(Cipher.DECRYPT_MODE, privateKey, secureSeed);
+
+// Decrypt the message
+byte[] textBytes = cipher.doFinal(ciphertextBytes);
+log.debug("locksmith.decrypt.done: {} bytes", textBytes.length);
+return textBytes;
+}
+
+public static void check(InputStream keyStream, InputStream certStream, String message)
+throws NoSuchPaddingException, IllegalBlockSizeException, CertificateException, NoSuchAlgorithmException,
+IOException, InvalidKeySpecException, BadPaddingException, NoSuchProviderException, InvalidKeyException {
+byte[] encrypted = Locksmith.encrypt(certStream, keyStream, message);
+log.debug("locksmith.check.encrypted: {} bytes", encrypted.length);
+byte[] decrypted = Locksmith.decrypt(certStream, encrypted);
+log.debug("locksmith.check.decrypted: {} bytes", decrypted.length);
+}
+
+public static KeyStore createEmptyKeyStore() throws IOException, GeneralSecurityException {
+KeyStore keyStore = KeyStore.getInstance("JKS");
+keyStore.load(null, null);
+return keyStore;
+}
+
+public static X509Certificate loadCertificate(InputStream publicCertIn)
+throws IOException, GeneralSecurityException {
+
+CertificateFactory factory = CertificateFactory.getInstance("X.509");
+
+X509Certificate cert = (X509Certificate) factory.generateCertificate(publicCertIn);
+
+return cert;
+
+}
+// public PrivateKey loadPrivateKey(InputStream privateKeyIn) throws
+// IOException, GeneralSecurityException {
+//
+// //need the full file - org.apache.commons.io.IOUtils is handy
+// byte[] fullFileAsBytes = IOUtils.toByteArray( privateKeyIn );
+// //remember this is supposed to be a text source with the BEGIN/END and base64
+// in the middle of the file
+// String fullFileAsString = new String(fullFileAsBytes);
+//
+// //nifty regular expression to extract out between BEGIN/END
+// Pattern parse =
+// Pattern.compile("(?m)(?s)^---*BEGIN.*---*$(.*)^---*END.*---*$.*");
+// String encoded = parse.matcher(fullFileAsString).replaceFirst("$1");
+//
+// //decode the Base64 string
+// byte[] keyDecoded = Base64.getMimeDecoder().decode(encoded);
+//
+// //for my example, the source is in common PKCS#8 format
+// PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(keyDecoded);
+//
+// //from there we can use the KeyFactor to generate
+// KeyFactory keyFactory = KeyFactory.getInstance("RSA");
+// PrivateKey privateKey = keyFactory.generatePrivate(keySpec);
+//
+// return privateKey;
+// }
+
+public static KeyStore createKeyStore(InputStream publicCertIn, InputStream privateKeyIn, char[] password)
+throws IOException, GeneralSecurityException {
+
+KeyStore keyStore = createEmptyKeyStore();
+
+X509Certificate publicCert = loadCertificate(publicCertIn);
+
+PrivateKey privateKey = loadPrivateKey(privateKeyIn);
+
+keyStore.setCertificateEntry("aliasForCertHere", publicCert);
+
+keyStore.setKeyEntry("aliasForPrivateKeyHere", privateKey, password,
+new X509Certificate[] { publicCert });
+
+return keyStore;
+}
+
+public static byte[] convertKeyStoreToBytes(KeyStore keyStore, char[] password) throws IOException, GeneralSecurityException {
+ByteArrayOutputStream out = new ByteArrayOutputStream();
+keyStore.store(out, password);
+byte[] bytes = out.toByteArray();
+return bytes;
+}
+}

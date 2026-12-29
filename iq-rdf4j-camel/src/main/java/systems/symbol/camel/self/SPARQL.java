@@ -1,0 +1,46 @@
+package systems.symbol.camel.self;
+
+import systems.symbol.oops.AssetNotSupported;
+import systems.symbol.oops.ConfigException;
+import systems.symbol.oops.FactException;
+import systems.symbol.oops.IQException;
+import systems.symbol.runtime.ExecutionEnvironment;
+import systems.symbol.render.PicoTemplate;
+import systems.symbol.rdf4j.util.SesameHelper;
+import org.apache.camel.Exchange;
+import org.eclipse.rdf4j.query.MalformedQueryException;
+import org.eclipse.rdf4j.query.QueryEvaluationException;
+import org.eclipse.rdf4j.repository.RepositoryConnection;
+import org.eclipse.rdf4j.repository.RepositoryException;
+
+import java.io.IOException;
+import java.util.Collection;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
+
+/**
+ * systems.symbol (c) 2014-2023
+ * Module: systems.symbol.camel.component.asset
+ * @author Symbol Systems
+ * Date  : 23/06/2014
+ * Time  : 3:28 AM
+ */
+public class SPARQL extends Base {
+
+	public SPARQL(ExecutionEnvironment engine, String uri) throws IOException {
+		super(engine, uri);
+	}
+
+	@Override
+	public void execute(Exchange exchange) throws RepositoryException, ExecutionException, IQException, InterruptedException, IOException, AssetNotSupported, FactException, ConfigException, QueryEvaluationException, MalformedQueryException {
+		Map<String, Object> headers = exchange.getIn().getHeaders();
+		exchange.getOut().setHeaders(headers);
+
+		PicoTemplate picoTemplate = new PicoTemplate(asset.toString());
+		RepositoryConnection connection = getEngine().getRepository().getConnection();
+
+		Collection<Map<String, Object>> result = SesameHelper.toMapCollection(connection, picoTemplate.translate(headers));
+		exchange.getOut().setBody(result);
+		connection.close();
+	}
+}

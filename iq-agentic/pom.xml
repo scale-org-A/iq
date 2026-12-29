@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<modelVersion>4.0.0</modelVersion>
+<parent>
+<groupId>systems.symbol</groupId>
+<artifactId>iq-parent</artifactId>
+<relativePath>../pom.xml</relativePath>
+<version>0.94.3</version>
+</parent>
+<artifactId>iq-agentic</artifactId>
+<name>IQ Agentic</name>
+<description>IQ - AI cognitive operating system.</description>
+<url>https://symbol.systems</url>
+
+   <version>0.94.3</version>
+<properties>
+<compiler.plugin.version>3.10.1</compiler.plugin.version>
+<maven.compiler.plugin.version>3.12.1</maven.compiler.plugin.version>
+<maven.compiler.plugin.source>21</maven.compiler.plugin.source>
+<maven.compiler.plugin.target>21</maven.compiler.plugin.target>
+<maven.compiler.plugin.release>21</maven.compiler.plugin.release>
+
+<!--<quarkus.version>3.11.1</quarkus.version>-->
+
+<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+<cloudevents.version>4.0.1</cloudevents.version>
+
+<skipITs>true</skipITs>
+<surefire.plugin.version>3.2.5</surefire.plugin.version></properties>
+<dependencies>
+<dependency>
+<groupId>systems.symbol</groupId>
+<artifactId>iq-platform</artifactId>
+<version>${project.version}</version>
+</dependency>
+<dependency>
+<groupId>systems.symbol</groupId>
+<artifactId>iq-lake</artifactId>
+<version>${project.version}</version>
+</dependency>
+<!-- <dependency>
+<groupId>systems.symbol</groupId>
+<artifactId>iq-intents</artifactId>
+<version>${project.version}</version>
+</dependency> -->
+
+<dependency>
+<groupId>com.maxmind.geoip2</groupId>
+<artifactId>geoip2</artifactId>
+</dependency>
+<dependency>
+<groupId>io.quarkus</groupId>
+<artifactId>quarkus-junit5</artifactId>
+<scope>test</scope>
+</dependency>
+</dependencies>
+<build>
+<plugins>
+<!--<plugin>
+<groupId>io.quarkus</groupId>
+<artifactId>quarkus-maven-plugin</artifactId> -->
+<!--<version>${quarkus.version}</version>-->
+<!--<extensions>true</extensions>-->
+<!--<executions>-->
+<!--  <execution>-->
+<!--<goals>-->
+<!--  <goal>build</goal>-->
+<!--  <goal>generate-code</goal>-->
+<!--  <goal>generate-code-tests</goal>-->
+<!--</goals>-->
+<!--  </execution>-->
+<!--</executions>-->
+<!-- </plugin> -->
+<plugin>
+<artifactId>maven-surefire-plugin</artifactId>
+<version>${surefire.plugin.version}</version>
+<configuration>
+<systemPropertyVariables>
+<java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+<!--<maven.home>${maven.home}</maven.home>-->
+</systemPropertyVariables>
+</configuration>
+</plugin>
+<plugin>
+<groupId>org.apache.maven.plugins</groupId>
+<artifactId>maven-compiler-plugin</artifactId>
+<executions>
+<execution>
+<id>default-compile</id>
+<phase>none</phase>
+</execution>
+<execution>
+<id>default-testCompile</id>
+<phase>none</phase>
+</execution>
+<execution>
+<id>compile</id>
+<phase>compile</phase>
+<goals>
+<goal>compile</goal>
+</goals>
+</execution>
+<execution>
+<id>testCompile</id>
+<phase>test-compile</phase>
+<goals>
+<goal>testCompile</goal>
+</goals>
+</execution>
+</executions>
+</plugin>
+</plugins>
+</build>
+<profiles>
+<profile>
+<id>native</id>
+<activation>
+<property>
+<name>native</name>
+</property>
+</activation>
+<properties>
+<skipITs>false</skipITs>
+<quarkus.package.type>native</quarkus.package.type>
+</properties>
+<build>
+<plugins>
+<plugin>
+<artifactId>maven-failsafe-plugin</artifactId>
+<version>${surefire.plugin.version}</version>
+<executions>
+<execution>
+<goals>
+<goal>integration-test</goal>
+<goal>verify</goal>
+</goals>
+<configuration>
+<systemPropertyVariables>
+<native.image.path>${project.build.directory}/${project.build.finalName}-runner</native.image.path>
+<java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
+<!--<maven.home>${maven.home}</maven.home>-->
+</systemPropertyVariables>
+</configuration>
+</execution>
+</executions>
+</plugin>
+</plugins>
+</build>
+</profile>
+</profiles>
+</project>

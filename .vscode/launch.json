@@ -1,0 +1,32 @@
+{
+"version": "0.2.0",
+"configurations": [
+{
+"type": "java",
+"name": "Current File",
+"request": "launch",
+"mainClass": "${file}"
+},
+{
+"type": "java",
+"name": "IQ APIs",
+"request": "launch",
+"mainClass": "systems.symbol.platform.RealmPlatform",
+"projectName": "iq-apis",
+"env": {
+"DISCORD_BOT_TOKEN": "${env:DISCORD_BOT_TOKEN}",
+"DISCORD_SECRET": "${env:DISCORD_SECRET}",
+"GROQ_API_KEY": "${env:GROQ_API_KEY}",
+"INFOBIP_SECRET": "${env:INFOBIP_SECRET}",
+"NOVITA_KEY": "${env:NOVITA_KEY}",
+"OPENAI_SECRET": "${env:OPENAI_SECRET}",
+"SEGMIND_SECRET": "${env:SEGMIND_SECRET}",
+"STRIPE_WH_SECRET": "${env:STRIPE_WH_SECRET}",
+"TWILIO_SECRET": "${env:TWILIO_SECRET}",
+"TWILIO_SID": "${env:TWILIO_SID}",
+"X_APP_SECRET": "${env:X_APP_SECRET}",
+"X_OAUTH_SECRETS": "${env:X_OAUTH_SECRETS}"
+}
+}
+]
+}
